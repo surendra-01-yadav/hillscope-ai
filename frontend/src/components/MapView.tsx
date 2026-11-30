@@ -2,6 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import * as maplibregl from 'maplibre-gl'
 import type { GeoJSONSource, Map as MLMap, StyleSpecification } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
+// Bundle MapLibre's module worker (with its shared chunk) so it also loads under a sub-path such as GitHub Pages.
+import mapWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
+maplibregl.setWorkerUrl(mapWorkerUrl)
 import { api } from '../api'
 import { AOI_COLOR, CLUSTER_COLORS, NOISE_COLOR, SEVERITY, useApp, useAoiAnomalies } from '../store'
 

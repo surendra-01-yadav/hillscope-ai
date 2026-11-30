@@ -9,6 +9,7 @@ export default defineConfig(({ mode }) => ({
   plugins: [react(), tailwindcss()],
   // MapLibre resolves its module worker relative to import.meta.url; pre-bundling breaks that path.
   optimizeDeps: { exclude: ['maplibre-gl'] },
+  worker: { format: 'es' },
   server: {
     port: 5173,
     proxy: { '/api': { target: 'http://127.0.0.1:8000', changeOrigin: true } },

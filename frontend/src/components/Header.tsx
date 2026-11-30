@@ -30,7 +30,7 @@ export default function Header() {
         {periods.map(p => <option key={p.id} value={p.id}>Period {p.label}</option>)}
       </select>
       <div className="relative">
-        <button onClick={() => { setShowJob(true); runDetection().catch(() => undefined) }} disabled={running || !aoi || STATIC}
+        <button onClick={() => { setShowJob(true); runDetection().catch(() => undefined) }} disabled={running || !aoi}
           data-testid="header-run" title={aoi ? `Detect anomalies for ${aoi.name}` : 'Select an area first'}
           className="flex h-8 items-center gap-2 rounded-md bg-accent px-4 text-[12px] font-bold tracking-[0.12em] text-ink-950 shadow hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40">
           <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" aria-hidden><path d="M7 4l13 8-13 8z" fill="currentColor" /></svg>
