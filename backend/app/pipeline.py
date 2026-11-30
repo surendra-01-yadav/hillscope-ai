@@ -22,6 +22,8 @@ from .features.preprocessing import preprocess
 from .ml import algorithms as algs
 from .ml.interpretation import elevation_bands, pca_projection, profile_clusters
 from .validation.historical import validate
+from .ml.anomaly import ANOMALY_ALGORITHMS, PEER_BASES, anomaly_validation
+from .ml.anomaly import detect as detect_anomalies
 
 log = logging.getLogger("hillscope.pipeline")
 
@@ -31,6 +33,7 @@ STAGES = [
     ("features", "Extracting features"),
     ("cluster", "Running clustering"),
     ("evaluate", "Evaluating cluster quality"),
+    ("anomaly", "Detecting anomalous catchments"),
     ("profiles", "Generating behavioural profiles"),
 ]
 
@@ -75,7 +78,8 @@ def _candidate_summary(c: algs.Candidate) -> dict:
 
 
 def run_discovery(region_id: str, period_id: str, feature_set: str, algorithm: str,
-                  progress: Progress = _noop) -> dict:
+                  progress: Progress = _noop, anomaly_algorithm: str = "isolation_forest",
+                  peer_basis: str = "cluster") -> dict:
     t0 = time.time()
     region = REGIONS[region_id]
     period = PERIODS[period_id]
@@ -83,6 +87,10 @@ def run_discovery(region_id: str, period_id: str, feature_set: str, algorithm: s
         raise ValueError(f"unknown feature set {feature_set}")
     if algorithm not in (*algs.ALGORITHMS, "auto"):
         raise ValueError(f"unknown algorithm {algorithm}")
+    if anomaly_algorithm not in ANOMALY_ALGORITHMS:
+        raise ValueError(f"unknown anomaly algorithm {anomaly_algorithm}")
+    if peer_basis not in PEER_BASES:
+        raise ValueError(f"unknown peer basis {peer_basis}")
 
     progress("acquire", "Checking local cache and real data providers")
     acq = acquire(region, period, progress)
@@ -127,6 +135,14 @@ def run_discovery(region_id: str, period_id: str, feature_set: str, algorithm: s
     pca = pca_projection(X)
     dendro = algs.dendrogram_data(X, labels) if chosen_alg == "hierarchical" else None
 
+    progress("anomaly", f"Global {ANOMALY_ALGORITHMS[anomaly_algorithm]['name']} + LOF on {X.shape[1]} features")
+    rp = gdf.representative_point()
+    coords = [(round(float(pt.x), 5), round(float(pt.y), 5)) for pt in rp]
+    anomalies = detect_anomalies(gdf, X, pre.features, labels, primary=anomaly_algorithm,
+                                 peer_basis=peer_basis, coords=coords)
+    progress("anomaly", f"Peer-relative analysis ({peer_basis}): {anomalies['n_flagged']['peer']} peer-unusual; "
+                        f"{sum(anomalies['counts'][k] for k in ('unusual', 'high', 'extreme'))} flagged by primary")
+
     progress("profiles", "Interpreting clusters from measured feature distributions")
     profiles = profile_clusters(gdf, labels, pre.features)
     names = {p["cluster"]: p["name"] for p in profiles}
@@ -141,6 +157,14 @@ def run_discovery(region_id: str, period_id: str, feature_set: str, algorithm: s
     district_of = dj["district"].fillna("unassigned").values
     validation = validate(gdf, labels, band_labels, band_k_labels, ev, period, names=names,
                           baseline_names={b["band"]: b["name"] for b in bands}, districts=district_of)
+
+    # Post-hoc anomaly ↔ event association (events never used to set thresholds).
+    flagged = np.array([r["status"] == "unusual" for r in anomalies["records"]])
+    anomalies["validation"] = {}
+    for w, wd in validation["windows"].items():
+        ny = wd["years"][1] - wd["years"][0] + 1
+        anomalies["validation"][w] = {"years": wd["years"], **{
+            t: anomaly_validation(flagged, np.array(wd[t]["counts"]), band_labels, ny) for t in ("all", "flash")}}
 
     run_id = uuid.uuid4().hex[:12]
     dv = dataset_version(gdf, pre.features)
@@ -182,6 +206,7 @@ def run_discovery(region_id: str, period_id: str, feature_set: str, algorithm: s
                 "note": "PCA is a dimensionality-reduction view of the scaled feature space; distances are not geographic."},
         "dendrogram": dendro,
         "validation": validation,
+        "anomaly": anomalies,
         "datasets": {**frep.get("datasets", {}), "acquisition": acq},
         "issues": frep.get("issues", []),
         "filters": frep.get("filters", {}),
@@ -193,7 +218,7 @@ def run_discovery(region_id: str, period_id: str, feature_set: str, algorithm: s
     out.parent.mkdir(parents=True, exist_ok=True)
     result = sanitize(result)
     out.write_text(json.dumps(result, default=_json_default, allow_nan=False), encoding="utf-8")
-    progress("profiles", f"Discovered {k} groups in {result['duration_s']} s")
+    progress("profiles", f"Discovered {k} groups and {int(flagged.sum())} unusual catchments in {result['duration_s']} s")
     return result
 
 
@@ -238,7 +263,12 @@ def persist_run(res: dict, feature_set: str, stage_log: dict | None = None) -> s
     sel = res["selected"]
     with SessionLocal() as s:
         s.add(Run(id=res["run_id"], region=res["region"]["id"], period=res["period"]["id"], feature_set=feature_set,
-                  algorithm=res["algorithm"], params=sel["params"], metrics=sel["metrics"],
+                  algorithm=res["algorithm"], params=sel["params"],
+                  metrics={**sel["metrics"], **({"anomaly": {"primary": res["anomaly"]["primary"],
+                                                             "peer_basis": res["anomaly"]["peer_basis"],
+                                                             "counts": res["anomaly"]["counts"]}}
+                                               if res.get("anomaly") else {}),
+                           "requested_algorithm": res.get("requested_algorithm")},
                   features=[f["key"] for f in res["features"]], scaling="RobustScaler+log1p(skewed)",
                   dataset_version=res["dataset_version"], n_catchments=len(res["assignments"]),
                   n_clusters=sel["metrics"]["n_clusters"], silhouette=sel["metrics"].get("silhouette"),

@@ -282,6 +282,37 @@ def build_report(res: dict) -> tuple[str, str, int]:
         f"Davies–Bouldin {_fmt(sm['davies_bouldin'])}; elevation tertiles give silhouette {_fmt(bm['silhouette'])} and "
         f"Davies–Bouldin {_fmt(bm['davies_bouldin'])}. " + _baseline_sentence(res), B))
 
+    # 7b. anomaly detection
+    an = res.get("anomaly")
+    if an:
+        story.append(Paragraph("7b. Anomaly detection", H2))
+        c = an["counts"]
+        story.append(Paragraph(
+            f"Primary method <b>{an['primary_name']}</b> with Local Outlier Factor and peer-relative analysis "
+            f"(peers: {an['peer_basis_description']}). Status counts: normal {c['normal']}, unusual {c['unusual']}, "
+            f"high {c['high']}, extreme {c['extreme']}, insufficient evidence {c['insufficient']}. Flags per method: "
+            f"{', '.join(f'{k} {v}' for k, v in an['n_flagged'].items())}. " + an["note"], B))
+        rows = [["Rule", "Definition (fixed a priori, never tuned on flood records)"]]
+        rows += [[k, Paragraph(v, S)] for k, v in an["rules"].items()]
+        story.append(_table(rows, [38 * mm, 140 * mm]))
+        top = sorted([r for r in an["records"] if r["status"] == "unusual"], key=lambda r: -r["primary_score"])[:12]
+        if top:
+            rows = [["Catchment", "Severity", "Score", "Pctl", "Methods", "Main contributing features"]]
+            for r in top:
+                feats = "; ".join(f"{x['label']} {x['level']}" for x in r["contributors"][:3])
+                rows.append([r["catchment_id"], r["severity"], _fmt(r["primary_score"]), _fmt(r["primary_percentile"], 2),
+                             r["n_methods_flagging"], Paragraph(feats, S)])
+            story.append(Spacer(1, 4))
+            story.append(_table(rows, [24 * mm, 18 * mm, 16 * mm, 12 * mm, 16 * mm, 92 * mm]))
+        for w, v in an.get("validation", {}).items():
+            for t, lab in (("all", "all floods"), ("flash", "flash/cloudburst")):
+                d = v[t]
+                story.append(Paragraph(
+                    f"<b>{w.replace('_', '-')} {v['years'][0]}–{v['years'][1]}, {lab}</b>: events/catchment/yr flagged "
+                    f"{_fmt(d['events_per_catchment_year_flagged'])} vs normal {_fmt(d['events_per_catchment_year_normal'])} "
+                    f"(rate ratio {_fmt(d['rate_ratio'], 2)}; within elevation bands {_fmt(d['mean_within_band_rate_ratio'], 2)}; "
+                    f"Mann–Whitney p={_fmt(d['mann_whitney_p'], 4)}).", S))
+
     # 8. limitations
     story.append(Paragraph("8. Limitations", H2))
     lims = [
@@ -340,3 +371,60 @@ def _conclusion(res: dict) -> str:
             f"{_fmt(s.get('stability'))}. {_baseline_sentence(res)} These results support using behaviour-based "
             f"groupings as a screening layer for differentiated flash-flood preparedness, subject to the limitations "
             f"above; they do not constitute a validated predictive model.")
+
+
+def build_catchment_report(inv: dict) -> tuple[str, str, int]:
+    """Compact investigation report for one catchment (all values from the stored run)."""
+    rid = uuid.uuid4().hex[:12]
+    path = REPORTS_DIR / f"catchment_{inv['catchment_id']}_{rid}.pdf"
+    ss = getSampleStyleSheet()
+    H1 = ParagraphStyle("h1", parent=ss["Heading1"], fontSize=16, textColor=INK)
+    H2 = ParagraphStyle("h2", parent=ss["Heading2"], fontSize=11.5, textColor=INK, spaceBefore=8)
+    B = ParagraphStyle("b", parent=ss["BodyText"], fontSize=8.6, leading=11.5, textColor=INK)
+    S = ParagraphStyle("s", parent=B, fontSize=7.4, leading=9.5, textColor=MUTED)
+    a = inv["anomaly"]
+    story = [Paragraph(f"Catchment investigation — {inv['catchment_id']}", H1),
+             Paragraph(f"{inv['region']} · {inv.get('district') or ''} district · lon {inv['coordinates'][0]}, lat "
+                       f"{inv['coordinates'][1]} · period {inv['period']['label']} · run {inv['run_id']}", S),
+             Paragraph(inv["note"], S)]
+    b = inv["basics"]
+    story.append(Paragraph("Anomaly analysis", H2))
+    rows = [["Status", "Severity", "Primary score", "Percentile", "Methods flagging", "Peer comparison", "Peers"],
+            [a["status"].replace("_", " "), a["severity"], _fmt(a["primary_score"]), _fmt(a["primary_percentile"], 2),
+             f"{a['n_methods_flagging']}/3", a["peer_relative"], f"{inv['peer_count']} ({a['peer_basis']})"]]
+    story.append(_table(rows))
+    story.append(Paragraph(f"Primary method: {inv['primary_name']}. Explanation basis: {a['explanation_basis'].replace('_', ' ')}.", S))
+    rows = [["Feature", "Value", "Peer median", "Peer P10–P90", "Deviation", "Level", "Nature"]]
+    for c in a["contributors"]:
+        rows.append([Paragraph(c["label"], S), _fmt(c["value"]), _fmt(c["peer_median"]),
+                     f"{_fmt(c['peer_p10'])}–{_fmt(c['peer_p90'])}", _fmt(c["deviation"], 2), c["level"], Paragraph(c["nature"], S)])
+    story.append(Spacer(1, 4))
+    story.append(_table(rows, [42 * mm, 20 * mm, 22 * mm, 32 * mm, 18 * mm, 14 * mm, 30 * mm]))
+    story.append(Paragraph("Catchment characteristics", H2))
+    story.append(Paragraph(
+        f"Mean elevation {_fmt(b['elev_mean'], 0)} m, slope {_fmt(b['slope_mean'], 1)}°, area {_fmt(b['area_km2'], 1)} km², "
+        f"annual rainfall {_fmt(b['rain_annual'], 0)} mm, Rx1day {_fmt(b['rx1day'], 1)} mm, estimated Tc "
+        f"{_fmt(b['tc_kirpich_h'], 2)} h (estimated proxy, not measured discharge).", B))
+    bg = inv["behaviour_group"]
+    story.append(Paragraph(f"Behavioural group {bg['cluster']} ({bg['algorithm']}): {bg['name']}. {bg['summary'] or ''}", B))
+    story.append(Paragraph("Historical evidence (independent, district-level)", H2))
+    if inv["events"]:
+        rows = [["Date", "Cause", "Flash/cloudburst", "Source"]]
+        rows += [[e["start_date"], Paragraph(e["cause"], S), "yes" if e["flash_type"] else "no", e["source"]] for e in inv["events"][:25]]
+        story.append(_table(rows, [24 * mm, 90 * mm, 26 * mm, 38 * mm]))
+    else:
+        story.append(Paragraph("No district-located records.", B))
+    story.append(Paragraph(inv["evidence_note"], S))
+    doc = SimpleDocTemplate(str(path), pagesize=A4, leftMargin=14 * mm, rightMargin=14 * mm, topMargin=14 * mm,
+                            bottomMargin=14 * mm, title=f"HillScope catchment {inv['catchment_id']}", author="HillScope AI")
+    pages = {"n": 0}
+
+    def _footer(canvas, d):
+        pages["n"] = d.page
+        canvas.setFont("Helvetica", 7)
+        canvas.setFillColor(MUTED)
+        canvas.drawString(14 * mm, 8 * mm, "HillScope AI · anomaly scores are not flood probabilities")
+        canvas.drawRightString(196 * mm, 8 * mm, f"Page {d.page}")
+
+    doc.build(story, onFirstPage=_footer, onLaterPages=_footer)
+    return rid, str(path), pages["n"]

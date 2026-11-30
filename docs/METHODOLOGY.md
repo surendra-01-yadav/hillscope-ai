@@ -90,6 +90,48 @@ Names describe behaviour, not risk.
 PCA (2 components) is shown only as a dimensionality-reduction view; distances in that plot are
 feature-space distances, not geography.
 
+## 6b. Anomaly detection (`app/ml/anomaly.py`)
+
+Anomaly detection runs on the **same preprocessed feature matrix** as clustering, after clustering,
+so behaviour groups can serve as peer groups. It answers: *which catchments behave unusually, and
+unusually compared with whom?*
+
+| Mode | Method | Flag rule (fixed a priori) |
+|---|---|---|
+| Global | **Isolation Forest** (primary; 400 trees, `contamination="auto"`, seed 42) | `decision_function < 0` |
+| Global–local | **Local Outlier Factor** (k = 20) | LOF > 1.5 |
+| Peer-relative | robust deviation from peers | RMS of the 3 largest deviations ≥ max(3.0, regional P85 of that score) |
+
+**Peers.** Default: the other members of the catchment's behavioural cluster. Clusters with fewer
+than 8 members, and noise points, fall back to the 25 catchments most similar in *terrain*
+(elevation, relief, slope, slope variability, Melton ruggedness, area, hypsometry). With the
+"similar terrain" basis, deviations are measured only on the non-terrain features, so the flag
+means *same kind of terrain, different rainfall/surface/response behaviour*.
+
+**Deviation** per feature = (x − peer median) / scale, where scale = 1.4826 × peer MAD, floored at
+25 % of the feature's regional standard deviation (prevents near-constant peer groups, e.g. almost
+no bare ground, from inflating tiny absolute differences).
+
+**Status.** *Insufficient evidence* if more than 20 % of the catchment's features were imputed or
+fewer than 8 peers exist; *unusual* if the primary method flags it; otherwise *normal*. Severity of
+an unusual catchment comes from the percentile of the primary score: ≥ 0.99 extreme, ≥ 0.95 high,
+else unusual. Colours on the map encode this unusualness, **not flood severity**.
+
+**Explanations are traceable to feature values.**
+* Peer-unusual catchments: per-feature peer deviations, with the catchment value, peer median and
+  peer P10–P90 shown side by side.
+* Catchments flagged only by Isolation Forest: ablation — the drop in isolation score when one
+  feature is reset to the regional median.
+* LOF primary: deviations from the regional distribution.
+
+**What anomaly scores are not.** They are not flood probabilities, do not confirm flash floods and
+carry no causal meaning. The thresholds were set before looking at flood records; the only
+calibration (peer threshold P85) uses the internal score distribution.
+
+**Post-hoc association.** Recorded IFI events per catchment-year are compared between flagged and
+normal catchments (rate ratio, Mann–Whitney U, rank-biserial), and **within elevation bands** to
+check that the association is not just elevation.
+
 ## 7. Historical validation (`app/validation/historical.py`)
 
 * Events: IFI v3 records geolocated to districts (`spatial_precision = district`). Statewide
@@ -105,6 +147,10 @@ feature-space distances, not geography.
 * Event types: all floods, and flash-flood/cloudburst records (keyword match on cause/location).
 
 ## 8. Limitations
+
+* Anomaly detection inherits every feature limitation below. In particular the rapid-response proxy
+  (Rx1day / Kirpich Tc with Hack's-law flow length) grows as catchment area shrinks, so small
+  catchments can look unusual on that proxy partly because of the formula.
 
 1. No measured discharge; response features are estimates.
 2. CHIRPS (~5 km) under-resolves convective cloudbursts; ERA5 hourly precipitation is 0.25° reanalysis over JJAS 2018–2020 only (API quota).

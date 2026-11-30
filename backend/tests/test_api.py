@@ -33,6 +33,8 @@ def test_dataset_status_reports_missing_discharge():
     {"region": "uttarakhand", "period": "1900-1901"},
     {"region": "uttarakhand", "period": "2001-2020", "algorithm": "xgboost"},
     {"region": "uttarakhand", "period": "2001-2020", "feature_set": "nope"},
+    {"region": "uttarakhand", "period": "2001-2020", "anomaly_algorithm": "random_guess"},
+    {"region": "uttarakhand", "period": "2001-2020", "peer_basis": "everyone"},
 ])
 def test_invalid_clustering_input_rejected(payload):
     assert client.post("/api/clustering/run", json=payload).status_code == 422
@@ -44,6 +46,13 @@ def test_not_found_paths():
     assert client.get("/api/catchments?region=atlantis").status_code == 404
     assert client.post("/api/reports/generate", json={"run_id": "doesnotexist"}).status_code == 404
     assert client.get("/api/reports/doesnotexist").status_code == 404
+
+
+def test_anomaly_algorithms_endpoint():
+    r = client.get("/api/anomaly/algorithms").json()
+    assert {a["id"] for a in r["algorithms"]} == {"isolation_forest", "lof"}
+    assert {b["id"] for b in r["peer_bases"]} == {"cluster", "terrain_knn"}
+    assert set(r["rules"]) >= {"isolation_forest_flag", "lof_flag", "peer_flag", "severity", "insufficient_evidence"}
 
 
 def test_experiments_pagination_shape():
@@ -97,7 +106,8 @@ def test_end_to_end_run_validation_and_report():
             break
         time.sleep(1)
     assert j["status"] == "done", j.get("error")
-    assert [s["status"] for s in j["stages"].values()] == ["done"] * 6
+    assert list(j["stages"]) == ["acquire", "prepare", "features", "cluster", "evaluate", "anomaly", "profiles"]
+    assert all(s["status"] == "done" for s in j["stages"].values())
     run_id = j["result_id"]
     res = client.get(f"/api/clustering/results/{run_id}").json()
     k = res["selected"]["metrics"]["n_clusters"]
@@ -115,5 +125,19 @@ def test_end_to_end_run_validation_and_report():
     assert r.status_code == 201 and r.json()["pages"] >= 3
     pdf = client.get(r.json()["url"])
     assert pdf.headers["content-type"] == "application/pdf" and pdf.content[:4] == b"%PDF"
+    # anomaly detection results come from the same run
+    an = client.get(f"/api/anomalies/{run_id}").json()
+    assert an["primary"] == "isolation_forest" and len(an["records"]) == len(res["assignments"])
+    assert sum(an["counts"].values()) == len(res["assignments"])
+    assert "not flood probabilities" in an["note"]
+    unusual = client.get(f"/api/anomalies/{run_id}?status=unusual").json()["records"]
+    assert all(r["status"] == "unusual" for r in unusual)
+    cid = (unusual or an["records"])[0]["catchment_id"]
+    inv = client.get(f"/api/anomalies/{run_id}/catchments/{cid}").json()
+    assert inv["anomaly"]["catchment_id"] == cid and inv["comparison"] and inv["peer_count"] >= 1
+    assert all(c["value"] is None or isinstance(c["value"], float) for c in inv["comparison"])
+    assert client.get(f"/api/anomalies/{run_id}/catchments/000").status_code == 404
+    cr = client.post("/api/reports/catchment", json={"run_id": run_id, "catchment_id": cid})
+    assert cr.status_code == 201 and client.get(cr.json()["url"]).content[:4] == b"%PDF"
     exps = client.get("/api/experiments?region=uttarakhand").json()
     assert any(e["run_id"] == run_id for e in exps["items"])

@@ -60,11 +60,15 @@ export function Button({ children, onClick, disabled, variant = 'primary', testI
   )
 }
 
-export function Icon({ name, className = 'h-5 w-5' }: { name: 'explore' | 'discover' | 'validate' | 'reports' | 'layers' | 'close' | 'play' | 'check' | 'info' | 'download'; className?: string }) {
+export function Icon({ name, className = 'h-5 w-5' }: { name: 'monitor' | 'detect' | 'explore' | 'discover' | 'validate' | 'reports' | 'layers' | 'close' | 'play' | 'check' | 'info' | 'download' | 'target' | 'pin'; className?: string }) {
   const p = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.7, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const }
   const paths: Record<string, ReactNode> = {
     explore: <><path {...p} d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z" /><path {...p} d="M9 4v14M15 6v14" /></>,
     discover: <><circle {...p} cx="7" cy="8" r="2.5" /><circle {...p} cx="16.5" cy="7" r="2" /><circle {...p} cx="11" cy="16.5" r="3" /><path {...p} d="M9.2 9.5l1.2 4M14.8 8.2l-2.4 6" /></>,
+    monitor: <><circle {...p} cx="12" cy="12" r="8.5" /><circle {...p} cx="12" cy="12" r="4" /><path {...p} d="M12 3.5v3M12 17.5v3M3.5 12h3M17.5 12h3" /></>,
+    detect: <><circle {...p} cx="10.5" cy="10.5" r="6" /><path {...p} d="M15 15l5 5" /><path {...p} d="M10.5 7.5v3.2M10.5 13.2v.01" /></>,
+    target: <><circle {...p} cx="12" cy="12" r="7" /><circle {...p} cx="12" cy="12" r="2" /></>,
+    pin: <><path {...p} d="M12 21s-6-5.3-6-10a6 6 0 1112 0c0 4.7-6 10-6 10z" /><circle {...p} cx="12" cy="11" r="2" /></>,
     validate: <><path {...p} d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z" /><path {...p} d="M8.5 12l2.3 2.3 4.7-4.8" /></>,
     reports: <><path {...p} d="M7 3h7l5 5v13H7z" /><path {...p} d="M14 3v5h5M10 13h6M10 17h6" /></>,
     layers: <><path {...p} d="M12 3l9 5-9 5-9-5z" /><path {...p} d="M3 13l9 5 9-5" /></>,
