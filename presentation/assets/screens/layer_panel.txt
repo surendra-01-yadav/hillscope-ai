@@ -1,0 +1,17 @@
+THEMATIC LAYERS
+Satellite
+Hybrid
+Terrain
+ML anomalies
+Anomalous catchments in the area (model results)
+Behaviour groups
+Rainfall
+CHIRPS 0.05° · soil: ERA5-Land 0.25°
+Terrain
+Copernicus GLO-90, native 90 m
+Settlements
+ESA WorldCover built-up land · exposure, not house-level risk
+Rivers
+HydroRIVERS · Strahler order
+Historical evidence
+IFI (district) · Dartmouth FO

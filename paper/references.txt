@@ -1,0 +1,33 @@
+References (IEEE style, numbered in order of first citation)
+
+[1] A. P. Dimri et al., “Cloudbursts in Indian Himalayas: A review,” Earth-Sci. Rev., vol. 168, pp. 1–23, 2017, doi: 10.1016/j.earscirev.2017.03.006.
+[2] E. Gaume et al., “A compilation of data on European flash floods,” J. Hydrol., vol. 367, no. 1–2, pp. 70–78, 2009, doi: 10.1016/j.jhydrol.2008.12.028.
+[3] M. Borga, E. N. Anagnostou, G. Blöschl, and J.-D. Creutin, “Flash flood forecasting, warning and risk management: The HYDRATE project,” Environ. Sci. Policy, vol. 14, no. 7, pp. 834–844, 2011, doi: 10.1016/j.envsci.2011.05.017.
+[4] M. Saharia et al., “India flood inventory: Creation of a multi-source national geospatial database to facilitate comprehensive flood research,” Nat. Hazards, vol. 108, pp. 619–633, 2021, doi: 10.1007/s11069-021-04698-6.
+[5] T. Wagener, M. Sivapalan, P. Troch, and R. Woods, “Catchment classification and hydrologic similarity,” Geogr. Compass, vol. 1, no. 4, pp. 901–931, 2007, doi: 10.1111/j.1749-8198.2007.00039.x.
+[6] K. Sawicz, T. Wagener, M. Sivapalan, P. A. Troch, and G. Carrillo, “Catchment classification: Empirical analysis of hydrologic similarity based on catchment function in the eastern USA,” Hydrol. Earth Syst. Sci., vol. 15, no. 9, pp. 2895–2911, 2011, doi: 10.5194/hess-15-2895-2011.
+[7] J. H. Ward, Jr., “Hierarchical grouping to optimize an objective function,” J. Amer. Stat. Assoc., vol. 58, no. 301, pp. 236–244, 1963, doi: 10.1080/01621459.1963.10500845.
+[8] M. Ester, H.-P. Kriegel, J. Sander, and X. Xu, “A density-based algorithm for discovering clusters in large spatial databases with noise,” in Proc. 2nd Int. Conf. Knowl. Discov. Data Min. (KDD), 1996, pp. 226–231.
+[9] R. J. G. B. Campello, D. Moulavi, and J. Sander, “Density-based clustering based on hierarchical density estimates,” in Proc. PAKDD, LNCS vol. 7819, 2013, pp. 160–172, doi: 10.1007/978-3-642-37456-2_14.
+[10] L. McInnes, J. Healy, and S. Astels, “hdbscan: Hierarchical density based clustering,” J. Open Source Softw., vol. 2, no. 11, Art. no. 205, 2017, doi: 10.21105/joss.00205.
+[11] F. Pedregosa et al., “Scikit-learn: Machine learning in Python,” J. Mach. Learn. Res., vol. 12, pp. 2825–2830, 2011.
+[12] P. J. Rousseeuw, “Silhouettes: A graphical aid to the interpretation and validation of cluster analysis,” J. Comput. Appl. Math., vol. 20, pp. 53–65, 1987, doi: 10.1016/0377-0427(87)90125-7.
+[13] D. L. Davies and D. W. Bouldin, “A cluster separation measure,” IEEE Trans. Pattern Anal. Mach. Intell., vol. PAMI-1, no. 2, pp. 224–227, 1979, doi: 10.1109/TPAMI.1979.4766909.
+[14] T. Caliński and J. Harabasz, “A dendrite method for cluster analysis,” Commun. Stat., vol. 3, no. 1, pp. 1–27, 1974, doi: 10.1080/03610927408827101.
+[15] L. Hubert and P. Arabie, “Comparing partitions,” J. Classif., vol. 2, no. 1, pp. 193–218, 1985, doi: 10.1007/BF01908075.
+[16] F. T. Liu, K. M. Ting, and Z.-H. Zhou, “Isolation forest,” in Proc. 8th IEEE Int. Conf. Data Mining (ICDM), 2008, pp. 413–422, doi: 10.1109/ICDM.2008.17.
+[17] M. M. Breunig, H.-P. Kriegel, R. T. Ng, and J. Sander, “LOF: Identifying density-based local outliers,” in Proc. ACM SIGMOD Int. Conf. Manage. Data, 2000, pp. 93–104, doi: 10.1145/342009.335388.
+[18] B. Lehner and G. Grill, “Global river hydrography and network routing: Baseline data and new approaches to study the world's large river systems,” Hydrol. Process., vol. 27, no. 15, pp. 2171–2186, 2013, doi: 10.1002/hyp.9740.
+[19] D. Runfola et al., “geoBoundaries: A global database of political administrative boundaries,” PLOS ONE, vol. 15, no. 4, Art. no. e0231866, 2020, doi: 10.1371/journal.pone.0231866.
+[20] European Space Agency, “Copernicus Global Digital Elevation Model (GLO-90),” 2022, doi: 10.5270/ESA-c5d3d65.
+[21] C. Funk et al., “The climate hazards infrared precipitation with stations—A new environmental record for monitoring extremes,” Sci. Data, vol. 2, Art. no. 150066, 2015, doi: 10.1038/sdata.2015.66.
+[22] H. Hersbach et al., “The ERA5 global reanalysis,” Q. J. R. Meteorol. Soc., vol. 146, no. 730, pp. 1999–2049, 2020, doi: 10.1002/qj.3803.
+[23] J. Muñoz-Sabater et al., “ERA5-Land: A state-of-the-art global reanalysis dataset for land applications,” Earth Syst. Sci. Data, vol. 13, no. 9, pp. 4349–4383, 2021, doi: 10.5194/essd-13-4349-2021.
+[24] D. Zanaga et al., “ESA WorldCover 10 m 2021 v200,” Zenodo, 2022, doi: 10.5281/zenodo.7254221.
+[25] L. Poggio et al., “SoilGrids 2.0: Producing soil information for the globe with quantified spatial uncertainty,” SOIL, vol. 7, no. 1, pp. 217–240, 2021, doi: 10.5194/soil-7-217-2021.
+[26] G. R. Brakenridge, “Global Active Archive of Large Flood Events,” Dartmouth Flood Observatory, Univ. Colorado, Boulder, CO, USA. [Online]. Available: https://floodobservatory.colorado.edu/ (accessed Nov. 23, 2026).
+[27] M. A. Melton, “The geomorphic and paleoclimatic significance of alluvial deposits in southern Arizona,” J. Geol., vol. 73, no. 1, pp. 1–38, 1965, doi: 10.1086/627044.
+[28] J. E. Oliver, “Monthly precipitation distribution: A comparative index,” Prof. Geogr., vol. 32, no. 3, pp. 300–309, 1980, doi: 10.1111/j.0033-0124.1980.00300.x.
+[29] J. T. Hack, “Studies of longitudinal stream profiles in Virginia and Maryland,” U.S. Geol. Surv., Prof. Paper 294-B, 1957, doi: 10.3133/pp294B.
+[30] Z. P. Kirpich, “Time of concentration of small agricultural watersheds,” Civil Eng., vol. 10, no. 6, p. 362, 1940.
+[31] A. N. Pettitt, “A non-parametric approach to the change-point problem,” J. R. Stat. Soc. C (Appl. Stat.), vol. 28, no. 2, pp. 126–135, 1979, doi: 10.2307/2346729.

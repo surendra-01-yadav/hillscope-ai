@@ -59,3 +59,27 @@ No API keys are required. Optional environment variables:
   (alias table in `app/data/events.py`) to geoBoundaries ADM2 polygons. Unmatched records are kept with `spatial_precision = state`
   and excluded from catchment-level metrics.
 * **Dartmouth Flood Observatory** extents are large (often whole states); they are stored with `spatial_precision = regional`.
+
+## Data-quality finding: CHIRPS step change (Uttarakhand)
+
+The CHIRPS v2.0 daily-improved subsets used here show an abrupt increase in annual totals between
+2008 and 2009 over Uttarakhand (region mean ≈ 750 mm/yr in 2001–2008 vs ≈ 1,250 mm/yr in 2009–2020;
+the same pattern is in the raw NetCDF files). A step this abrupt is more consistent with an
+inhomogeneity in the gridded product (e.g. changes in station inputs) than with climate. It could not
+be cross-checked against the official CHC monthly archive from this environment. The data were **not
+altered**; instead:
+
+* the assessment report runs a Pettitt change-point test on the area-mean annual series and prints a
+  data-quality warning when a significant step is found;
+* rainfall features averaged over 2001–2020 mix both regimes — compare runs for 2001–2010 and 2011–2020.
+
+## Thematic masks (map and report)
+
+| Mask | Source | Resolution | Meaning |
+|---|---|---|---|
+| ML anomalies | model results joined to HydroBASINS L12 polygons | catchment | unusual catchment behaviour (not flood) |
+| Rainfall / deviation | CHIRPS v2.0 | 0.05° native | rainfall regime; deviation vs period mean |
+| Elevation / slope classes, hillshade | Copernicus GLO-90 | 90 m native | terrain |
+| Built-up land | ESA WorldCover 2021 class 50 | 10 m native (≤ ~3,000 km²), 20–80 m overviews for larger areas | settlement exposure, not buildings or risk |
+| Rivers | HydroRIVERS v1.0 | vector, Strahler order ≥ 4 = major | drainage network |
+| Historical evidence | IFI v3 (district symbols + uncertainty), DFO (mapped extents) | district / regional | recorded events, not current flood extent |

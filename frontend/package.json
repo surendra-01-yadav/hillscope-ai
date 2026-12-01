@@ -8,7 +8,8 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "build:snapshot": "tsc -b && vite build --mode snapshot --outDir dist-snapshot"
   },
   "dependencies": {
     "maplibre-gl": "^6.19.0",

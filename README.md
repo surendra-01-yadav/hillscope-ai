@@ -1,17 +1,32 @@
 # HillScope AI
 
-**Intelligent catchment behaviour discovery for flash-flood susceptibility in hilly regions.**
+**Himalayan catchment anomaly detection & behaviour intelligence for flash-flood susceptibility assessment.**
 
 Hill catchments that receive similar rainfall can respond very differently. HillScope AI uses
-**unsupervised machine learning** on real terrain, rainfall and land-surface data to discover
-groups of Himalayan catchments with similar behaviour, explains what makes each group different,
-and checks — independently — whether those groups relate to recorded floods better than a simple
-elevation-band grouping.
+**unsupervised machine learning** on real terrain, rainfall and land-surface data to answer three
+questions:
+
+1. Which catchments show unusual environmental behaviour? (Isolation Forest, Local Outlier Factor)
+2. Why are they different from comparable catchments? (peer-relative deviations within behaviour
+   groups or terrain-similar neighbours, with feature-level explanations)
+3. Do these patterns relate to independently recorded floods better than elevation bands?
+
+Behaviour discovery (five clustering algorithms) and anomaly detection are combined: behaviour
+groups become the peer groups that anomalies are judged against.
 
 > HillScope discovers behavioural similarity and *potential* susceptibility patterns. It does not
 > predict flash floods, and clustering does not establish causation. No observed discharge is
 > available for these catchments; hydrological response is represented by clearly labelled
 > **estimated** proxies.
+
+## Live demo
+
+**https://surendra-01-yadav.github.io/hillscope-ai/**
+
+The public site is a **read-only snapshot**: it replays 40 discovery runs that were genuinely
+computed on the full datasets (both regions, 2001–2020, every feature set × algorithm, plus K-Means
+on the 10-year periods), including each run's recorded pipeline log and its PDF report. New
+clustering, other configurations and data acquisition need the local backend (below).
 
 ## What's inside
 
@@ -26,8 +41,10 @@ elevation-band grouping.
 * **Mandatory elevation-band baseline**, compared on internal metrics and event association.
 * **Independent historical validation** (concurrent and out-of-period windows, all floods vs
   flash-flood/cloudburst records).
-* **Interactive map app** with four sections — Explore, Discover, Validate, Reports — a guided demo,
-  and PDF scientific reports.
+* **Anomaly detection** — Isolation Forest (primary), LOF and peer-relative analysis with traceable
+  per-feature explanations; scores are unusualness, never flood probabilities.
+* **Geospatial intelligence UI** with four sections — Monitor, Detect, Validate, Reports — a catchment
+  investigation panel, a guided demo, and PDF reports (per run and per catchment).
 * Methodology and limitations: [docs/METHODOLOGY.md](docs/METHODOLOGY.md) · Architecture & API:
   [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
@@ -82,13 +99,34 @@ npm run dev
 
 Open http://localhost:5173. The dev server proxies `/api` to `127.0.0.1:8000`.
 
-### 4. Demo walkthrough
+### 4. Using the map
+
+1. The app opens on plain satellite imagery.
+2. Choose a **location** from the list (river sub-basin, district, or town), or use **Select catchment**, **Draw rectangle** or **Draw polygon** on the right.
+3. Pick the observation period and press **RUN DETECTION**. The model is fitted on all hill catchments of the region; only anomalous catchments *inside your area* are outlined.
+4. Click an outlined catchment to investigate it (score, drivers, peers, neighbours, recorded floods, PDF).
+5. Optional layers (rainfall, elevation/slope, soil moisture, rivers, flood events) are in **Layers** and are clipped to the selected area. Advanced ML settings are behind ⚙.
+
+### 5. Demo walkthrough
 
 Click **Demo** (bottom of the left rail). It walks through: real region map → configuration →
 **Discover Groups** (runs the real pipeline, ~30 s) → inspect and compare groups → historical
 validation vs elevation baseline → PDF report. Previously computed experiments can be replayed
 instantly ("Replay cached experiment" in Discover, or Reports → Experiment history); cached results
 are labelled with their computation time and dataset version.
+
+## Rebuilding the public snapshot
+
+```bash
+cd backend
+python -m app.snapshot_runs prepare
+python -m app.snapshot_runs run
+python -m app.export_static --out ../frontend/public/static
+cd ../frontend
+npm run build:snapshot
+```
+
+The site in `frontend/dist-snapshot/` is published to the `gh-pages` branch (GitHub Pages).
 
 ## Tests
 

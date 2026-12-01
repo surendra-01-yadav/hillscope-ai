@@ -21,6 +21,7 @@ docs/      DATASETS · METHODOLOGY · ARCHITECTURE
 | `app/features/preprocessing.py` | Missingness, log transform, redundancy pruning, robust scaling |
 | `app/ml/algorithms.py` | Five algorithms, sweeps, metrics, bootstrap stability, selection score, dendrogram |
 | `app/ml/interpretation.py` | Profiles and labels from measured distributions, elevation baseline, PCA |
+| `app/ml/anomaly.py` | Isolation Forest, LOF, peer-relative deviations, explanations, anomaly–event association |
 | `app/validation/historical.py` | Event filtering, spatial association, Kruskal–Wallis ε², windows |
 | `app/pipeline.py` | Orchestration with real stage callbacks, model persistence (joblib), result JSON |
 | `app/jobs.py` | Single-worker background executor; job stages persisted in DB for polling |
@@ -58,7 +59,11 @@ restart are marked failed on startup.
 | GET | `/api/events/districts?region=&start=&end=&flash_only=` | district event counts for the map |
 | POST | `/api/data/acquire` | job: download + prepare region |
 | POST | `/api/features/extract` | job: build period features |
-| POST | `/api/clustering/run` | job: full discovery pipeline |
+| POST | `/api/clustering/run` | job: full pipeline (clustering + anomaly detection); body adds `anomaly_algorithm` (`isolation_forest`\|`lof`) and `peer_basis` (`cluster`\|`terrain_knn`) |
+| GET | `/api/anomaly/algorithms` | anomaly methods, peer bases, fixed rules |
+| GET | `/api/anomalies/{run_id}?status=&limit=` | anomaly summary + per-catchment records |
+| GET | `/api/anomalies/{run_id}/catchments/{id}` | investigation: record, peer distributions for every feature, group, district events |
+| POST | `/api/reports/catchment` | catchment investigation PDF |
 | GET | `/api/jobs/{id}` | job status and real stage log |
 | GET | `/api/clustering/algorithms` | algorithm descriptions |
 | GET | `/api/clustering/results/{run_id}` | full result |
@@ -83,3 +88,44 @@ pipeline. Basemaps: Esri Dark Gray / World Imagery; terrain hillshade from AWS T
 All persistence goes through SQLAlchemy with portable column types (JSON, DateTime). Set
 `HILLSCOPE_DB_URL` to a PostgreSQL URL. Geometry currently lives in GeoPackage/Parquet caches;
 moving catchments to PostGIS is a matter of `GeoDataFrame.to_postgis` in `build_base`.
+
+## Geographic anomaly visualisation (`app/layers.py`, `MapView.tsx`, `LayerManager.tsx`)
+
+* **Model → geometry join.** Anomaly records are joined to HydroBASINS L12 polygons by `catchment_id`
+  (tested: no orphans, markers lie inside their polygons). Three map modes: *Regions* (anomalous polygons
+  filled on a continuous score-percentile scale + outline), *Locations* (warning markers at each polygon's
+  representative point, labelled as representative), *Intensity* (every catchment coloured by score; unprocessed
+  ones grey "unclassified"). Selecting a catchment zooms to its real bounding box.
+* **Environmental rasters** are computed from the cached sources at native resolution (CHIRPS 0.05°, Copernicus
+  GLO-90 90 m, ERA5-Land 0.25° sample cells), clipped to the state outline, reprojected to Web Mercator with the
+  same pixel count, and served as palette PNG + metadata (dataset, resolution, nature, units, colour range).
+  They are pixel-level context; anomaly detection stays catchment-level.
+* **Settlements**: ESA WorldCover built-up pixels coloured by the anomaly level of their catchment (region-wide
+  ~67 m overview, and native 10 m inside the selected catchment via a COG window read) — exposure context, not risk.
+* **Flood events** at documented precision: IFI per district (district equivalent radius as uncertainty), DFO at
+  its flood-extent centroid (equivalent radius of reported area).
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/api/layers` | layer catalogue |
+| GET | `/api/layers/{region}/{layer}/meta?period=&year=&run_id=` | georeference, scale, provenance |
+| GET | `/api/layers/{region}/{layer}/image?…` | PNG (Web Mercator, native resolution) |
+| GET | `/api/layers/{region}/vector/rivers` | HydroRIVERS lines |
+| GET | `/api/layers/catchment/{run_id}/{id}/settlements/{meta,image}` | 10 m built-up inside one catchment |
+| GET | `/api/events/locations?region=&start=&end=&flash_only=` | flood-event symbols with uncertainty |
+| GET | `/api/anomalies/{run_id}/catchments/{id}/neighbours` | geographic neighbours vs behavioural peers |
+
+## Thematic layers and the assessment report
+
+* `app/thematic.py` — classified terrain, AOI built-up mask/statistics from WorldCover COG windows, DFO extents.
+* `app/basemap.py` — Esri World Imagery tile mosaics (cached under `data/raw/tiles`) for report maps.
+* `app/reports/assessment.py` — 5-page A4 "Catchment Behaviour Assessment": (1) executive assessment with a large
+  satellite map of the visible layers, (2) anomaly findings with generated explanations and peer chart,
+  (3) environmental assessment incl. settlements and a CHIRPS homogeneity check, (4) historical evidence with
+  uncertainty and overlap, (5) methodology, limitations, citations and licences.
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/api/layers/{region}/elevation_class\|slope_class\|builtup/{meta,image}?aoi_id=&run_id=` | thematic masks |
+| GET | `/api/events/extents?region=&aoi_id=` | actual DFO flood-extent polygons |
+| POST | `/api/reports/assessment` | `{run_id, aoi_id?, layers}` → assessment PDF |

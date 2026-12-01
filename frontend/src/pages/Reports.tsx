@@ -5,7 +5,7 @@ import { useApp } from '../store'
 
 export default function Reports() {
   const { result, regionId, loadRun } = useApp()
-  const [reports, setReports] = useState<{ report_id: string; run_id: string; pages: number; url: string; created_at: string }[]>([])
+  const [reports, setReports] = useState<{ report_id: string; run_id: string; pages: number; url: string; created_at: string; kind?: string; title?: string | null }[]>([])
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
   const [ds, setDs] = useState<DatasetStatus[]>([])
@@ -34,12 +34,12 @@ export default function Reports() {
         <h2 className="text-lg font-semibold text-white">Reports</h2>
         <div className="mt-4 grid gap-4 md:grid-cols-[1.1fr_1fr]">
           <section className="panel p-4">
-            <div className="label">Scientific report</div>
+            <div className="label">Detection report</div>
             {hasRun ? (
               <>
                 <div className="mt-2 text-sm text-white">{result.region.name} · {result.algorithm_name} · {result.period.label}</div>
                 <div className="num mt-0.5 text-[11px] text-ink-400">run {result.run_id} · {result.dataset_version} · {result.profiles.filter(p => p.cluster >= 0).length} groups · silhouette {fmt(result.selected.metrics.silhouette, 3)}</div>
-                <p className="mt-3 text-[12px] leading-relaxed text-ink-300">Includes study region, data sources and provenance, feature methodology, algorithm comparison, cluster profiles, historical association, elevation-baseline comparison, limitations and conclusions.</p>
+                <p className="mt-3 text-[12px] leading-relaxed text-ink-300">Study region, data provenance, feature methodology, algorithm comparison, behaviour profiles, anomaly detection results, historical association, elevation-baseline comparison, limitations and conclusions. Catchment investigation reports are generated from the investigation panel.</p>
                 <Button className="mt-3" onClick={generate} disabled={busy} testId="generate-report">{busy ? 'Generating PDF…' : 'Generate PDF report'}</Button>
                 {err && <div className="mt-2 text-xs text-red-300">{err}</div>}
               </>
@@ -50,7 +50,7 @@ export default function Reports() {
                   <li key={r.report_id}>
                     <a href={r.url} target="_blank" rel="noreferrer" className="flex items-center gap-2 rounded-md px-2 py-1.5 text-[12px] text-ink-200 hover:bg-ink-800">
                       <Icon name="download" className="h-4 w-4 text-accent" />
-                      <span className="num">report_{r.run_id}.pdf</span>
+                      <span className="num">{r.kind === 'catchment' ? `catchment_${r.title}.pdf` : `detection_report_${r.run_id}.pdf`}</span>
                       <span className="ml-auto text-[10.5px] text-ink-500">{r.pages} pp · {new Date(r.created_at).toLocaleString()}</span>
                     </a>
                   </li>
@@ -67,6 +67,7 @@ export default function Reports() {
                     <span className="w-28 truncate text-ink-100">{e.algorithm_name}</span>
                     <span className="num text-ink-400">{e.period}</span>
                     <span className="num text-ink-400">k={e.n_clusters}</span>
+                    {e.anomaly && <span className="num text-warn">{e.anomaly.counts.unusual + e.anomaly.counts.high + e.anomaly.counts.extreme} anom.</span>}
                     <span className="num ml-auto text-ink-500">{fmt(e.silhouette, 2)}</span>
                   </button>
                 </li>
